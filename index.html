@@ -581,7 +581,7 @@ function showYear(){
  yearTotal=sum('int')+sum('pen');
  projTotal=y===String(now.getFullYear())?yearTotal+projRest():null;
  document.getElementById('ikpis').innerHTML=[[K(sum('pay')),`Collected in ${y}`],[K(sum('int')),'Interest from instalments'],[K(sum('pen')),'Penalties collected'],[K(yearTotal),`Total earned in ${y}`]]
-  .concat(projTotal!==null?[[K(projTotal),`Projected full ${y} (if all pay on schedule)`]]:[]).concat(SH.length?[[K(SH.reduce((a,x)=>a+(+x[1]),0)),'Total shareholding']]:[]).map(([b,s],i)=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
+  .concat(projTotal!==null?[[K(projTotal),`Projected full ${y} (if all pay on schedule)`]]:[]).concat(SH.length?[[K(SH.reduce((a,x)=>a+(+x[shCol()]||0),0)),shCol()===2?'Shareholding at 31 Dec 2025':'Total shareholding']]:[]).map(([b,s],i)=>`<div class="kpi"><b>${b}</b><span>${s}</span></div>`).join('');
  const mon=MN.map((_,i)=>{const k=`${y}-${String(i+1).padStart(2,'0')}`;const es=E.filter(e=>e.m===k);return{i:es.reduce((a,e)=>a+e.int,0),p:es.reduce((a,e)=>a+e.pen,0)}});
  const mx=Math.max(1,...mon.map(m=>m.i+m.p));
  document.getElementById('cols').innerHTML=mon.map(m=>`<div>${m.i+m.p?`<em style="top:${(1-(m.i+m.p)/mx)*100-12}%">${K((m.i+m.p)/1000)}k</em>`:''}<i class="p" style="height:${m.p/mx*100}%"></i><i style="height:${m.i/mx*100}%"></i></div>`).join('');
@@ -592,10 +592,11 @@ function showYear(){
   +`<tr class="tot"><td>Total</td><td>${K(sum('pay'))}</td><td>${K(sum('int'))}</td><td>${K(sum('pen'))}</td><td>${K(yearTotal)}</td></tr>`;
  showShares();
 }
+const shCol=()=>(yrSel.value==='2025'&&SH.some(x=>+x[2]>0))?2:1;
 function showShares(){
- const tot=SH.reduce((a,x)=>a+(+x[1]),0);
- document.getElementById('shtb').innerHTML=SH.length?SH.map(x=>{const pc=(+x[1])/tot;
-  return `<tr><td>${x[0]}</td><td>${K(+x[1])}</td><td>${(pc*100).toFixed(1)}%</td><td><b>${K(pc*yearTotal)}</b></td><td>${projTotal!==null?K(pc*projTotal):'–'}</td></tr>`}).join('')
+ const ci=shCol(),tot=SH.reduce((a,x)=>a+(+x[ci]||0),0);
+ document.getElementById('shtb').innerHTML=SH.length?SH.map(x=>{const pc=(+x[ci]||0)/tot;
+  return `<tr><td>${x[0]}</td><td>${K(+x[ci]||0)}</td><td>${(pc*100).toFixed(1)}%</td><td><b>${K(pc*yearTotal)}</b></td><td>${projTotal!==null?K(pc*projTotal):'–'}</td></tr>`}).join('')
   +`<tr class="tot"><td>Total</td><td>${K(tot)}</td><td>100%</td><td>${K(yearTotal)}</td><td>${projTotal!==null?K(projTotal):'–'}</td></tr>`
   :`<tr><td colspan="4" style="text-align:left;color:var(--mute)">No shareholders yet. Add them on the Shareholders tab of the Sheet.</td></tr>`;
 }

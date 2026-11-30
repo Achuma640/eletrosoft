@@ -42,7 +42,7 @@ for r in rows("payments.json"):
     L, m = idx[r[0]], month(r[2])
     if num(r[3]): L["pay"][m] = L["pay"].get(m, 0) + num(r[3])
     if num(r[4]): L["pen"][m] = L["pen"].get(m, 0) + num(r[4])
-shares = [[str(r[0]).strip(), num(r[1])] for r in rows("shareholders.json") if len(r) > 1 and str(r[0]).strip() and num(r[1]) > 0]
+shares = [[str(r[0]).strip(), num(r[1]), num(r[3]) if len(r) > 3 else 0] for r in rows("shareholders.json") if len(r) > 1 and str(r[0]).strip() and num(r[1]) > 0]
 settings = {}
 if os.path.exists(os.path.join(src, "settings.json")):
     for r in rows("settings.json"):
