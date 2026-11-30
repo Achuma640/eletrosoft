@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build the PIN-locked members page from the Sheet export.
-Usage: ES_PIN=.... python3 tools/build.py SHEET_DIR [--check]
+Usage: ES_PIN=.... python3 tools/build.py SHEET_DIR [--check]   (Settings tab: cash, names, paybill, account)
 Reads loans.json, payments.json, shareholders.json (from fetch_sheet.py), encrypts the
 payload into index.html (var ENC=...). The page itself does all the loan arithmetic."""
 import base64, datetime, json, os, re, sys

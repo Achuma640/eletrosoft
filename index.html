@@ -169,6 +169,15 @@ section[hidden],nav[hidden]{display:none}
 .ringnote .rk{flex:none;width:16px;height:16px;border-radius:50%;border:3px solid;border-right-color:var(--due);border-bottom-color:var(--due);margin-top:2px}
 .ringcap{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none}
 .ringcap span{font-size:10.5px;color:var(--mute);white-space:nowrap}
+.paybox{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;padding:14px 18px;margin:-12px 0 26px;background:light-dark(#eef5f0,#10261a);border:1px solid light-dark(#b9d4c3,#2e5a40);border-radius:12px}
+.paybox .pt{font-size:13px;color:var(--mute);flex-basis:100%;display:flex;align-items:center;gap:8px}
+.paybox .pt svg{width:18px;height:18px;color:var(--ok)}
+.payitem{display:flex;align-items:center;gap:10px}
+.payitem span{font-size:12px;color:var(--mute)}
+.payitem b{font:700 22px/1.1 Inter,system-ui,sans-serif;letter-spacing:.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+.copy{min-height:36px;padding:4px 12px;font-size:13px;border-radius:8px!important;background:var(--card)!important;color:var(--ink)!important;border:1px solid var(--line)!important;display:inline-flex;align-items:center;gap:6px}
+.copy.done{color:var(--ok)!important;border-color:var(--ok)!important}
+@media(max-width:600px){.payitem{flex:1 1 100%;justify-content:space-between}}
 /* ---- prominent tabs (all styles) ---- */
 nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:24px;border-top:1px solid rgba(212,178,102,.35)}
 nav a{display:flex;align-items:center;justify-content:center;gap:9px;padding:14px 6px 15px;font-size:16px;font-weight:600;letter-spacing:.01em;color:#e7ece8;border-bottom:3px solid transparent;text-align:center;line-height:1.2}
@@ -285,6 +294,7 @@ pre,.scroll{overflow-x:auto}
 <p id="perr" class="note" style="color:var(--mag);min-height:1.5em;margin-inline:auto"></p></form>
 <div id="app" hidden>
 <div id="duebar"></div>
+<div id="paybox"></div>
 <section id="p-summary">
 <div class="toolrow"><button type="button" class="dl dl2" id="report">Download meeting report (PDF)</button></div>
 <div class="kpis" id="kpis"></div>
@@ -407,6 +417,16 @@ const byP=people.map(n=>{const ls=C.filter(c=>c.name===n);const s=k=>ls.reduce((
  +`<tr class="tot"><td>Total</td><td>${K(s('P'))}</td><td>${K(s('T'))}</td><td>${K(s('paid'))}</td><td>${K(s('out'))}</td><td>${K(s('over'))}</td><td></td><td>${K(s('int'))}</td><td></td></tr>`;
 }
 
+// ---- HOW TO PAY ----
+const PAY={bill:String(SET['Paybill number']||'').trim(),acc:String(SET['Account number']||'').trim(),to:String(SET['Paid to']||'').trim()};
+if(PAY.bill){
+ const cp='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+ const item=(lbl,v)=>`<div class="payitem"><div><span>${lbl}</span><br><b>${v}</b></div><button type="button" class="copy" data-copy="${v}" aria-label="Copy ${lbl}">${cp}<span>Copy</span></button></div>`;
+ document.getElementById('paybox').innerHTML=`<div class="paybox"><div class="pt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>How to pay: M-Pesa → Lipa na M-Pesa → Pay Bill${PAY.to?' ('+PAY.to+')':''}</div>${item('Business no. (Paybill)',PAY.bill)}${PAY.acc?item('Account no.',PAY.acc):''}</div>`;
+ document.getElementById('paybox').addEventListener('click',async e=>{const b=e.target.closest('button.copy');if(!b)return;const v=b.dataset.copy;let ok=false;
+  try{await navigator.clipboard.writeText(v);ok=true}catch(_){try{const t=document.createElement('textarea');t.value=v;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();ok=document.execCommand('copy');t.remove()}catch(__){}}
+  const s=b.querySelector('span');s.textContent=ok?'Copied':'Hold to copy';b.classList.toggle('done',ok);setTimeout(()=>{s.textContent='Copy';b.classList.remove('done')},1800)});
+}
 // ---- DUE COUNTDOWN ----
 {
  const endD=new Date(now.getFullYear(),now.getMonth()+1,0);
@@ -478,6 +498,9 @@ async function statement(c,btn){
  doc.setTextColor(255,255,255);doc.setFont('times','bold');doc.setFontSize(20);doc.text('Quick Cash loan statement',41,23);
  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(210,220,212);doc.text(`As at ${asOf}`,W-14,13,{align:'right'});doc.text(`Instalments due to end of ${MN[(lastDue%12+12)%12]} ${Math.floor(lastDue/12)}`,W-14,18,{align:'right'});doc.text('Amounts in KES',W-14,23,{align:'right'});
  let y=48;
+ if(PAY.bill){doc.setFillColor(238,245,240);doc.setDrawColor(185,212,195);doc.setLineWidth(0.3);doc.roundedRect(14,40,W-28,13,2,2,'FD');
+  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.setTextColor(...MU);doc.text('HOW TO PAY  ·  M-Pesa  >  Lipa na M-Pesa  >  Pay Bill'+(PAY.to?'  ('+PAY.to+')':''),18,45);
+  doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(...INK);doc.text(`Business no. ${PAY.bill}${PAY.acc?'     Account no. '+PAY.acc:''}`,18,50.5);y=64}
  doc.setTextColor(...INK);doc.setFont('times','bold');doc.setFontSize(17);doc.text(`${c.name}  ·  Loan #${c.no}`,14,y);
  const st={behind:'Behind',ok:'On track',ahead:'Ahead',done:'Paid off'}[c.status];
  doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(...(c.status==='behind'?RED:c.status==='ok'?MU:[46,107,71]));doc.text(st.toUpperCase(),W-14,y,{align:'right'});
