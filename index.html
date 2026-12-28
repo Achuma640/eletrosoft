@@ -431,10 +431,17 @@ if(PAY.bill){
 {
  const endD=new Date(now.getFullYear(),now.getMonth()+1,0);
  const days=Math.round((endD-new Date(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);
- const still=C.filter(c=>!c.done&&mi(c.first)<=curM).filter(c=>{const n=Math.min(c.n,curM-mi(c.first)+1);return Math.min(c.T,n*c.inst)-c.paid>c.inst*0.05});
- const names=[...new Set(still.map(c=>c.name))];
+ const mk=ms(curM);
+ const act=C.filter(c=>!c.done&&mi(c.first)<=curM);
+ const gap=c=>{const n=Math.min(c.n,curM-mi(c.first)+1);return Math.min(c.T,n*c.inst)-c.paid};
+ const notPaid=act.filter(c=>!c.pay[mk]&&gap(c)>c.inst*0.05);
+ const behind=act.filter(c=>c.pay[mk]&&gap(c)>c.inst*0.05);
  const mon=MN[now.getMonth()];
- document.getElementById('duebar').innerHTML=`<div class="duebar${days<=5?' urgent':''}"><div class="d">${days===0?'Today':days+(days===1?' day':' days')}</div><div class="t"><b>${mon} instalments ${days===0?'are due today':'due by '+endD.getDate()+' '+mon}</b><span>${names.length?'Still to pay this month: '+names.join(', '):'Everyone is paid up for '+mon+'.'}</span></div></div>`;
+ const parts=[];
+ if(notPaid.length)parts.push('Not yet paid in '+mon+': '+notPaid.map(c=>c.name).join(', '));
+ if(behind.length)parts.push('Paid in '+mon+' but still behind: '+behind.map(c=>`${c.name} (${K(gap(c))} to catch up)`).join(', '));
+ const names=parts;
+ document.getElementById('duebar').innerHTML=`<div class="duebar${days<=5?' urgent':''}"><div class="d">${days===0?'Today':days+(days===1?' day':' days')}</div><div class="t"><b>${mon} instalments ${days===0?'are due today':'due by '+endD.getDate()+' '+mon}</b><span>${names.length?names.join('<br>'):'Everyone is paid up for '+mon+'.'}</span></div></div>`;
 }
 // ---- POOL HEALTH ----
 const shareTot=(D.shares||[]).reduce((a,x)=>a+(+x[1]||0),0);
